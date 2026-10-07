@@ -1,0 +1,22 @@
+{
+ "seeds": [
+  42,
+  7,
+  123,
+  2024,
+  99
+ ],
+ "genres": [
+  "acoustic",
+  "afrobeat",
+  "alt-rock",
+  "alternative",
+  "ambient",
+  "anime",
+  "black-metal",
+  "bluegrass",
+  "blues",
+  "brazil"
+ ],
+ "n_samples": 8392
+}

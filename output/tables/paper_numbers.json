@@ -1,0 +1,488 @@
+{
+ "env": {
+  "python": "3.13.9",
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "numpy": "2.5.3",
+  "pandas": "3.0.6",
+  "scipy": "1.18.1",
+  "scikit-learn": "1.9.1",
+  "matplotlib": "3.11.2",
+  "seaborn": "0.13.2",
+  "SEED": 42,
+  "QUICK": false,
+  "GROUP_SPLIT": true,
+  "DEDUP_ARTIST_TRACK": true,
+  "GENRE_MODE": "first10",
+  "USE_CLASS_WEIGHT": true
+ },
+ "raw_rows": 114000,
+ "raw_genres": 114,
+ "raw_dup_track_id": 24259,
+ "raw_dup_pct": 21.28,
+ "selected_genres": [
+  "acoustic",
+  "afrobeat",
+  "alt-rock",
+  "alternative",
+  "ambient",
+  "anime",
+  "black-metal",
+  "bluegrass",
+  "blues",
+  "brazil"
+ ],
+ "rows_selected": 10000,
+ "dup_track_id_selected": 732,
+ "dup_artist_track_selected": 876,
+ "final_samples": 8392,
+ "imbalance_ratio": 4.16,
+ "min_genre": "alternative",
+ "min_genre_n": 238,
+ "max_genre": "black-metal",
+ "max_genre_n": 991,
+ "outlier_rows": 2040,
+ "outlier_pct": 24.31,
+ "outlier_pct_by_feature": {
+  "danceability": 0.04,
+  "energy": 0.0,
+  "loudness": 6.94,
+  "speechiness": 11.13,
+  "acousticness": 0.0,
+  "instrumentalness": 0.0,
+  "liveness": 7.44,
+  "valence": 0.0,
+  "tempo": 0.38
+ },
+ "high_corr_pairs": {
+  "danceability vs valence": 0.586,
+  "energy vs loudness": 0.784,
+  "energy vs acousticness": -0.79,
+  "loudness vs acousticness": -0.654
+ },
+ "pca_2comp_var_pct": 51.94,
+ "n_train": 6713,
+ "n_test": 1679,
+ "artists_overlap": 0,
+ "group_split": true,
+ "feature_votes": {
+  "danceability": {
+   "VarianceThreshold": 1,
+   "SelectKBest": 1,
+   "RFE": 1,
+   "Votes": 3,
+   "Selected": 1
+  },
+  "energy": {
+   "VarianceThreshold": 1,
+   "SelectKBest": 1,
+   "RFE": 1,
+   "Votes": 3,
+   "Selected": 1
+  },
+  "loudness": {
+   "VarianceThreshold": 1,
+   "SelectKBest": 1,
+   "RFE": 1,
+   "Votes": 3,
+   "Selected": 1
+  },
+  "speechiness": {
+   "VarianceThreshold": 1,
+   "SelectKBest": 1,
+   "RFE": 1,
+   "Votes": 3,
+   "Selected": 1
+  },
+  "acousticness": {
+   "VarianceThreshold": 1,
+   "SelectKBest": 1,
+   "RFE": 1,
+   "Votes": 3,
+   "Selected": 1
+  },
+  "instrumentalness": {
+   "VarianceThreshold": 1,
+   "SelectKBest": 1,
+   "RFE": 1,
+   "Votes": 3,
+   "Selected": 1
+  },
+  "liveness": {
+   "VarianceThreshold": 1,
+   "SelectKBest": 0,
+   "RFE": 0,
+   "Votes": 1,
+   "Selected": 0
+  },
+  "valence": {
+   "VarianceThreshold": 1,
+   "SelectKBest": 1,
+   "RFE": 1,
+   "Votes": 3,
+   "Selected": 1
+  },
+  "tempo": {
+   "VarianceThreshold": 1,
+   "SelectKBest": 0,
+   "RFE": 0,
+   "Votes": 1,
+   "Selected": 0
+  }
+ },
+ "feature_variance_train": {
+  "danceability": 0.03219,
+  "energy": 0.07365,
+  "loudness": 31.52249,
+  "speechiness": 0.00485,
+  "acousticness": 0.12074,
+  "instrumentalness": 0.12565,
+  "liveness": 0.0327,
+  "valence": 0.0753,
+  "tempo": 898.06667
+ },
+ "features_selected": [
+  "danceability",
+  "energy",
+  "loudness",
+  "speechiness",
+  "acousticness",
+  "instrumentalness",
+  "valence"
+ ],
+ "features_dropped": [
+  "liveness",
+  "tempo"
+ ],
+ "anova_F": {
+  "loudness": 565.0,
+  "energy": 553.67,
+  "acousticness": 500.31,
+  "valence": 488.66,
+  "danceability": 461.13,
+  "instrumentalness": 457.43,
+  "speechiness": 85.64,
+  "liveness": 51.54,
+  "tempo": 23.49
+ },
+ "anova_all_significant": true,
+ "ablation_cv_f1macro": {
+  "9 fitur": [
+   0.4466,
+   0.0182
+  ],
+  "7 fitur terpilih": [
+   0.4418,
+   0.0178
+  ]
+ },
+ "baseline_test": {
+  "Dummy": {
+   "Accuracy": 0.1138,
+   "Precision_macro": 0.1082,
+   "Recall_macro": 0.108,
+   "F1_macro": 0.108,
+   "F1_weighted": 0.1136,
+   "MCC": 0.0076,
+   "ROC_AUC_macro_OvR": 0.5044
+  },
+  "SVM": {
+   "Accuracy": 0.5009,
+   "Precision_macro": 0.4175,
+   "Recall_macro": 0.4471,
+   "F1_macro": 0.4263,
+   "F1_weighted": 0.4764,
+   "MCC": 0.4403,
+   "ROC_AUC_macro_OvR": 0.8491
+  },
+  "RF": {
+   "Accuracy": 0.4937,
+   "Precision_macro": 0.4337,
+   "Recall_macro": 0.4431,
+   "F1_macro": 0.4292,
+   "F1_weighted": 0.4749,
+   "MCC": 0.4319,
+   "ROC_AUC_macro_OvR": 0.8389
+  },
+  "KNN": {
+   "Accuracy": 0.4348,
+   "Precision_macro": 0.3725,
+   "Recall_macro": 0.3896,
+   "F1_macro": 0.377,
+   "F1_weighted": 0.4185,
+   "MCC": 0.3665,
+   "ROC_AUC_macro_OvR": 0.7591
+  }
+ },
+ "tuned_test": {
+  "SVM": {
+   "Accuracy": 0.4723,
+   "Precision_macro": 0.4451,
+   "Recall_macro": 0.4455,
+   "F1_macro": 0.4332,
+   "F1_weighted": 0.4707,
+   "MCC": 0.415,
+   "ROC_AUC_macro_OvR": 0.8478
+  },
+  "RF": {
+   "Accuracy": 0.4955,
+   "Precision_macro": 0.4496,
+   "Recall_macro": 0.4532,
+   "F1_macro": 0.4461,
+   "F1_weighted": 0.4883,
+   "MCC": 0.4367,
+   "ROC_AUC_macro_OvR": 0.8567
+  },
+  "KNN": {
+   "Accuracy": 0.4687,
+   "Precision_macro": 0.4008,
+   "Recall_macro": 0.4195,
+   "F1_macro": 0.4046,
+   "F1_weighted": 0.4496,
+   "MCC": 0.4042,
+   "ROC_AUC_macro_OvR": 0.8055
+  }
+ },
+ "tuning_delta": {
+  "SVM": {
+   "F1w_awal": 0.4764,
+   "F1w_akhir": 0.4707,
+   "F1m_awal": 0.4263,
+   "F1m_akhir": 0.4332,
+   "Δ_F1w": -0.0057,
+   "Δ_F1m": 0.0069,
+   "Konfigurasi": "{'C': 10, 'class_weight': 'balanced', 'gamma': 'scale'}"
+  },
+  "RF": {
+   "F1w_awal": 0.4749,
+   "F1w_akhir": 0.4883,
+   "F1m_awal": 0.4292,
+   "F1m_akhir": 0.4461,
+   "Δ_F1w": 0.0134,
+   "Δ_F1m": 0.0169,
+   "Konfigurasi": "{'class_weight': 'balanced', 'max_depth': 10, 'max_features': 'sqrt', 'min_samples_split': 5, 'n_estimators': 100}"
+  },
+  "KNN": {
+   "F1w_awal": 0.4185,
+   "F1w_akhir": 0.4496,
+   "F1m_awal": 0.377,
+   "F1m_akhir": 0.4046,
+   "Δ_F1w": 0.0311,
+   "Δ_F1m": 0.0277,
+   "Konfigurasi": "{'metric': 'manhattan', 'n_neighbors': 15, 'weights': 'uniform'}"
+  }
+ },
+ "tuned_cv_f1macro": {
+  "SVM": 0.4416,
+  "RF": 0.4589,
+  "KNN": 0.4142
+ },
+ "cv_repeated_f1macro": {
+  "SVM": [
+   0.4419,
+   0.0227
+  ],
+  "RF": [
+   0.4559,
+   0.0243
+  ],
+  "KNN": [
+   0.4097,
+   0.0201
+  ]
+ },
+ "bootstrap_ci_f1macro": {
+  "SVM": [
+   0.4114,
+   0.4535
+  ],
+  "RF": [
+   0.4255,
+   0.4669
+  ],
+  "KNN": [
+   0.3846,
+   0.4264
+  ]
+ },
+ "learning_curve": {
+  "SVM": {
+   "train": 0.5251,
+   "val": 0.4413,
+   "gap": 0.0838
+  },
+  "RF": {
+   "train": 0.7252,
+   "val": 0.4588,
+   "gap": 0.2664
+  },
+  "KNN": {
+   "train": 0.495,
+   "val": 0.4142,
+   "gap": 0.0807
+  }
+ },
+ "importance": {
+  "acousticness": {
+   "MDI": 0.2066,
+   "Permutation": 0.0695
+  },
+  "instrumentalness": {
+   "MDI": 0.1599,
+   "Permutation": 0.093
+  },
+  "valence": {
+   "MDI": 0.1446,
+   "Permutation": 0.0772
+  },
+  "loudness": {
+   "MDI": 0.1355,
+   "Permutation": 0.0073
+  },
+  "energy": {
+   "MDI": 0.127,
+   "Permutation": 0.0441
+  },
+  "danceability": {
+   "MDI": 0.1248,
+   "Permutation": 0.0354
+  },
+  "speechiness": {
+   "MDI": 0.1015,
+   "Permutation": 0.0289
+  }
+ },
+ "mcnemar": [
+  {
+   "Pasangan": "SVM vs RF",
+   "A_benar_B_salah": 88,
+   "B_benar_A_salah": 127,
+   "chi2": 6.72,
+   "p": 0.009553674557845572,
+   "p_exact": 0.009393715378303873,
+   "signifikan (α=0.0167)": true
+  },
+  {
+   "Pasangan": "SVM vs KNN",
+   "A_benar_B_salah": 115,
+   "B_benar_A_salah": 109,
+   "chi2": 0.11,
+   "p": 0.7383217930816792,
+   "p_exact": 0.7384057149811345,
+   "signifikan (α=0.0167)": false
+  },
+  {
+   "Pasangan": "RF vs KNN",
+   "A_benar_B_salah": 154,
+   "B_benar_A_salah": 109,
+   "chi2": 7.36,
+   "p": 0.006664567765022471,
+   "p_exact": 0.006554322794320152,
+   "signifikan (α=0.0167)": true
+  }
+ ],
+ "best_by_auc": "RF",
+ "per_genre": {
+  "acoustic": {
+   "precision": 0.503,
+   "recall": 0.479,
+   "f1-score": 0.49,
+   "support": 188.0
+  },
+  "afrobeat": {
+   "precision": 0.506,
+   "recall": 0.479,
+   "f1-score": 0.492,
+   "support": 190.0
+  },
+  "alt-rock": {
+   "precision": 0.333,
+   "recall": 0.369,
+   "f1-score": 0.35,
+   "support": 160.0
+  },
+  "alternative": {
+   "precision": 0.057,
+   "recall": 0.104,
+   "f1-score": 0.074,
+   "support": 48.0
+  },
+  "ambient": {
+   "precision": 0.591,
+   "recall": 0.711,
+   "f1-score": 0.646,
+   "support": 187.0
+  },
+  "anime": {
+   "precision": 0.345,
+   "recall": 0.266,
+   "f1-score": 0.3,
+   "support": 188.0
+  },
+  "black-metal": {
+   "precision": 0.781,
+   "recall": 0.848,
+   "f1-score": 0.814,
+   "support": 198.0
+  },
+  "bluegrass": {
+   "precision": 0.581,
+   "recall": 0.673,
+   "f1-score": 0.624,
+   "support": 196.0
+  },
+  "blues": {
+   "precision": 0.338,
+   "recall": 0.167,
+   "f1-score": 0.223,
+   "support": 138.0
+  },
+  "brazil": {
+   "precision": 0.46,
+   "recall": 0.435,
+   "f1-score": 0.448,
+   "support": 186.0
+  }
+ },
+ "top_confusions": [
+  [
+   "anime",
+   "ambient",
+   62
+  ],
+  [
+   "blues",
+   "bluegrass",
+   31
+  ],
+  [
+   "ambient",
+   "acoustic",
+   29
+  ],
+  [
+   "alt-rock",
+   "anime",
+   27
+  ],
+  [
+   "bluegrass",
+   "acoustic",
+   27
+  ],
+  [
+   "acoustic",
+   "brazil",
+   24
+  ],
+  [
+   "afrobeat",
+   "alternative",
+   23
+  ],
+  [
+   "acoustic",
+   "bluegrass",
+   21
+  ]
+ ]
+}

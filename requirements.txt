@@ -1,0 +1,13 @@
+# Versi yang dipakai pada artikel (Python 3.13.9, Apple M2, macOS):
+numpy==2.5.3
+pandas==3.0.6
+scipy==1.18.1
+scikit-learn==1.9.1
+# Versi berikut belum dikunci. Setelah instalasi, jalankan `pip freeze > requirements-lock.txt`
+# lalu ganti baris-baris ini dengan versi yang sebenarnya dipakai agar penguncian penuh.
+matplotlib>=3.8
+seaborn>=0.13
+python-docx>=1.1
+jupyter>=1.0
+nbconvert>=7.0
+ipykernel>=6.0

@@ -1,0 +1,13 @@
+# lingkungan & cache
+.venv/
+venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store
+# dataset tidak diunggah (unduh dari Kaggle, lihat data/README.md)
+data/*.csv
+data/*.zip
+# berkas sementara
+*_quick*.ipynb
+*_nosplit*.ipynb
