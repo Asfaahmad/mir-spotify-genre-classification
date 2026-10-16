@@ -14,6 +14,7 @@ artist-leakage experiment.
 | `music_genre_classification.ipynb` | Notebook utama: dari memuat data sampai uji McNemar, serta pembuatan gambar dan tabel artikel |
 | `music_genre_classification.py` | Kode yang sama dengan notebook dalam bentuk skrip (cara paling mudah menjalankan run penuh) |
 | `leakage_experiment.py` | Eksperimen kebocoran antar-artis (pembagian per artis vs acak, beberapa seed, hyperparameter default) |
+| `replication_singhal.py` | (v1.1) Replikasi pada dataset Singhal dkk. dengan model default (Tabel 7 artikel); dataset: [Kaggle](https://www.kaggle.com/vicsuperman/prediction-of-music-genre), CSV tidak disertakan |
 | `compare_results.py` | Membandingkan dua berkas `paper_numbers.json` untuk menguji reproduksi |
 | `requirements.txt` | Daftar pustaka dan versi |
 | `data/README.md` | Cara mengunduh dataset (berkas CSV **tidak** disertakan) |
@@ -31,6 +32,9 @@ python music_genre_classification.py            # waktu bergantung perangkat (me
 
 # 2) eksperimen kebocoran antar-artis (5 seed)
 python leakage_experiment.py --seeds 42 7 123 2024 99 --out output/leakage
+
+# 2b) (v1.1) replikasi pada dataset Singhal dkk. (unduh CSV dari Kaggle dulu)
+python replication_singhal.py --data data/music_genre.csv --out output/replication_singhal
 
 # 3) uji reproduksi terhadap hasil acuan
 python compare_results.py output/tables/paper_numbers.json <berkas-acuan>/paper_numbers.json --tol 1e-4
