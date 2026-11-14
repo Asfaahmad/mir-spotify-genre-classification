@@ -1,0 +1,4 @@
+model,baseline_acc_mean,baseline_acc_std,baseline_f1_macro_mean,baseline_f1_macro_std,tuned_acc_mean,tuned_acc_std,tuned_f1_macro_mean,tuned_f1_macro_std,tuned_f1_weighted_mean,tuned_f1_weighted_std,folds_best_tuned_f1_macro
+SVM,0.4985,0.0321,0.4283,0.026,0.4794,0.0339,0.4414,0.0323,0.4778,0.0331,0
+RF,0.5026,0.0243,0.4378,0.0163,0.5058,0.0326,0.4613,0.0309,0.502,0.0315,5
+KNN,0.4388,0.0171,0.3849,0.0121,0.472,0.0277,0.4087,0.0207,0.4542,0.0249,0

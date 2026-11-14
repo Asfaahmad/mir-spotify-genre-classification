@@ -1,0 +1,22 @@
+{
+ "genre_mode": "first10",
+ "genres": [
+  "acoustic",
+  "afrobeat",
+  "alt-rock",
+  "alternative",
+  "ambient",
+  "anime",
+  "black-metal",
+  "bluegrass",
+  "blues",
+  "brazil"
+ ],
+ "samples": 8392,
+ "seed": 42,
+ "python": "3.13.9",
+ "sklearn": "1.9.1",
+ "numpy": "2.5.3",
+ "pandas": "3.0.6",
+ "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O"
+}
