@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
-Uji ketahanan hasil (v1.2) - TIDAK mengubah kode maupun angka v1.0 yang dipakai artikel.
+Uji ketahanan hasil (v1.3). Seleksi fitur majority voting kini berada DI DALAM Pipeline (voting_selector.py),
+sehingga di-fit ulang pada setiap fold GridSearchCV, bukan sekali sebelum tuning.
 
 Artikel memakai SATU pembagian data (fold pertama StratifiedGroupKFold, seed 42). Skrip ini mengulang
 seluruh pipeline pada KELIMA fold (tiap fold bergantian menjadi data uji), sehingga setiap lagu
@@ -23,6 +24,10 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.svm import SVC
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.metrics import accuracy_score, f1_score
+import tempfile, shutil
+from joblib import Memory
+from voting_selector import VotingSelector
+CACHE_DIR = tempfile.mkdtemp(prefix='mir_rob_'); MEM = Memory(CACHE_DIR, verbose=0)
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--data', required=True)
@@ -55,7 +60,7 @@ def make_pipe(name):
     clf = {'SVM': SVC(kernel='rbf', random_state=SEED),
            'RF': RandomForestClassifier(random_state=SEED, n_jobs=-1),
            'KNN': KNeighborsClassifier()}[name]
-    return Pipeline([('scaler', StandardScaler()), ('clf', clf)])
+    return Pipeline([('sel', VotingSelector(random_state=SEED)), ('scaler', StandardScaler()), ('clf', clf)], memory=MEM)
 
 cw = [None, 'balanced']
 GRID = {
@@ -70,21 +75,16 @@ outer = StratifiedGroupKFold(5, shuffle=True, random_state=SEED)
 for k, (tr, te) in enumerate(outer.split(X, y, groups)):
     assert not (set(groups[tr]) & set(groups[te]))
     Xtr, Xte, ytr, yte, gtr = X[tr], X[te], y[tr], y[te], groups[tr]
-    votes = (VarianceThreshold(0.001).fit(Xtr).get_support().astype(int)
-             + SelectKBest(f_classif, k=7).fit(Xtr, ytr).get_support().astype(int)
-             + RFE(RandomForestClassifier(n_estimators=100, random_state=SEED, n_jobs=-1), n_features_to_select=7, step=1)
-               .fit(Xtr, ytr).get_support().astype(int))
-    idx = [i for i in range(len(FEATURES)) if votes[i] >= 2]
-    feats = [FEATURES[i] for i in idx]
-    print(f'Fold {k}: latih {len(tr)}, uji {len(te)}, fitur {feats}', flush=True)
+    print(f'Fold {k}: latih {len(tr)}, uji {len(te)}', flush=True)
     for n in NAMES:
         t0 = time.time()
-        base = make_pipe(n).fit(Xtr[:, idx], ytr)
-        pb = base.predict(Xte[:, idx])
+        base = make_pipe(n).fit(Xtr, ytr)
+        pb = base.predict(Xte)
         gs = GridSearchCV(make_pipe(n), GRID[n], scoring='f1_macro', cv=StratifiedGroupKFold(5, shuffle=True, random_state=SEED),
-                          n_jobs=-1, refit=True).fit(Xtr[:, idx], ytr, groups=gtr)
-        pt = gs.predict(Xte[:, idx])
-        r = dict(fold=k, model=n, n_train=len(tr), n_test=len(te), n_features=len(idx), features_dropped=','.join(f for f in FEATURES if f not in feats),
+                          n_jobs=-1, refit=True).fit(Xtr, ytr, groups=gtr)
+        pt = gs.predict(Xte)
+        sup = gs.best_estimator_.named_steps['sel'].support_; feats = [FEATURES[i] for i in range(len(FEATURES)) if sup[i]]
+        r = dict(fold=k, model=n, n_train=len(tr), n_test=len(te), n_features=len(feats), features_dropped=','.join(f for f in FEATURES if f not in feats),
                  baseline_acc=round(accuracy_score(yte, pb), 4), baseline_f1_macro=round(f1_score(yte, pb, average='macro'), 4),
                  tuned_acc=round(accuracy_score(yte, pt), 4), tuned_f1_macro=round(f1_score(yte, pt, average='macro'), 4),
                  tuned_f1_weighted=round(f1_score(yte, pt, average='weighted'), 4),
@@ -102,7 +102,8 @@ piv = res.pivot(index='fold', columns='model', values='tuned_f1_macro')
 summ['folds_best_tuned_f1_macro'] = [int((piv.idxmax(axis=1) == n).sum()) for n in NAMES]
 summ.to_csv(os.path.join(a.out, 'robustness_summary.csv'))
 import sklearn, sys, platform
-json.dump(dict(genre_mode=a.genre_mode, genres=genres, samples=len(d), seed=SEED, python=sys.version.split()[0],
+json.dump(dict(code_version='v1.3', genre_mode=a.genre_mode, genres=genres, samples=len(d), seed=SEED, python=sys.version.split()[0],
                sklearn=sklearn.__version__, numpy=np.__version__, pandas=pd.__version__, platform=platform.platform()),
           open(os.path.join(a.out, 'robustness_meta.json'), 'w'), indent=1)
+shutil.rmtree(CACHE_DIR, ignore_errors=True)
 print(summ.to_string())

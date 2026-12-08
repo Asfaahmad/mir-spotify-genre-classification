@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Versi skrip dari music_genre_classification.ipynb (kode identik). Jalankan dari folder utama repositori:
+"""v1.3: seleksi fitur majority voting dipindah ke DALAM Pipeline (voting_selector.py), sehingga di-fit ulang pada setiap fold
+GridSearchCV, validasi silang, dan learning curve. Ditambah: bootstrap per artis, selisih F1 berpasangan, jumlah artis unik.
+(v1.2 dan sebelumnya: versi skrip dari music_genre_classification.ipynb.) Jalankan dari folder utama repositori:
     python music_genre_classification.py
 Skrip memakai interpreter yang Anda panggil (mis. .venv/bin/python3), sehingga versi pustaka tidak tertukar dengan kernel Jupyter.
 Hasil ditulis ke folder output/. Atur QUICK/GROUP_SPLIT dan flag lain di bagian CELL 1."""
@@ -27,6 +29,10 @@ from sklearn.metrics import (accuracy_score, precision_score, recall_score, f1_s
                              roc_auc_score, matthews_corrcoef, confusion_matrix,
                              classification_report)
 warnings.filterwarnings('ignore')
+import tempfile, shutil
+from joblib import Memory
+from voting_selector import VotingSelector
+CACHE_DIR = tempfile.mkdtemp(prefix='mir_cache_'); MEM = Memory(CACHE_DIR, verbose=0)   # seleksi fitur di-cache per fold
 
 SEED = 42
 QUICK = False                 # True = uji cepat
@@ -45,7 +51,7 @@ FEATURES = ['danceability','energy','loudness','speechiness','acousticness',
 os.makedirs('output/figures', exist_ok=True); os.makedirs('output/tables', exist_ok=True)
 np.random.seed(SEED); S = {}      # S = ringkasan angka untuk artikel
 import sys, platform, scipy, sklearn, matplotlib
-S['env'] = {'python': sys.version.split()[0], 'platform': platform.platform(), 'numpy': np.__version__, 'pandas': pd.__version__,
+S['env'] = {'code_version': 'v1.3', 'python': sys.version.split()[0], 'platform': platform.platform(), 'numpy': np.__version__, 'pandas': pd.__version__,
             'scipy': scipy.__version__, 'scikit-learn': sklearn.__version__, 'matplotlib': matplotlib.__version__,
             'seaborn': sns.__version__, 'SEED': SEED, 'QUICK': QUICK, 'GROUP_SPLIT': GROUP_SPLIT,
             'DEDUP_ARTIST_TRACK': DEDUP_ARTIST_TRACK, 'GENRE_MODE': GENRE_MODE, 'USE_CLASS_WEIGHT': USE_CLASS_WEIGHT}
@@ -132,19 +138,26 @@ else:
 Xtr_raw, Xte_raw, ytr, yte, gtr = X_raw[tr], X_raw[te], y[tr], y[te], groups[tr]
 print(f'Train {len(tr):,} ({len(tr)/len(y)*100:.1f}%) | Test {len(te):,} ({len(te)/len(y)*100:.1f}%)')
 print('Artis yang ada di train DAN test:', len(set(groups[tr]) & set(groups[te])))
-S.update(n_train=len(tr), n_test=len(te), artists_overlap=len(set(groups[tr]) & set(groups[te])), group_split=GROUP_SPLIT)
+S.update(n_train=len(tr), n_test=len(te), artists_overlap=len(set(groups[tr]) & set(groups[te])), group_split=GROUP_SPLIT,
+         artists_total=len(set(groups)), artists_train=len(set(groups[tr])), artists_test=len(set(groups[te])),
+         test_support_per_genre={CLASSES[c]: int((y[te]==c).sum()) for c in range(len(CLASSES))})
+print('Artis unik total/latih/uji:', S['artists_total'], S['artists_train'], S['artists_test'])
 
 def cv_splitter(seed=SEED):
     return StratifiedGroupKFold(5, shuffle=True, random_state=seed) if GROUP_SPLIT else StratifiedKFold(5, shuffle=True, random_state=seed)
 def cv_iter(X, yy, g, seed=SEED): return list(cv_splitter(seed).split(X, yy, g))
 
 # ═══ CELL 6 │ SELEKSI FITUR (3 METODE + VOTING, HANYA DATA LATIH) ════════
-sel = pd.DataFrame(index=FEATURES)
-vt = VarianceThreshold(0.001).fit(Xtr_raw); sel['VarianceThreshold'] = vt.get_support().astype(int)
-skb = SelectKBest(f_classif, k=7).fit(Xtr_raw, ytr); sel['SelectKBest'] = skb.get_support().astype(int)
-rfe = RFE(RandomForestClassifier(n_estimators=50 if QUICK else 100, random_state=SEED, n_jobs=-1),
-          n_features_to_select=7, step=1).fit(Xtr_raw, ytr); sel['RFE'] = rfe.get_support().astype(int)
+# Tabel ini DESKRIPTIF (seleksi pada seluruh data latih). Model memakai VotingSelector di dalam Pipeline (CELL 7).
+vs_full = VotingSelector(rfe_estimators=50 if QUICK else 100, random_state=SEED).fit(Xtr_raw, ytr)
+sel = pd.DataFrame({'VarianceThreshold': vs_full.vt_, 'SelectKBest': vs_full.skb_, 'RFE': vs_full.rfe_}, index=FEATURES)
 sel['Votes'] = sel[['VarianceThreshold','SelectKBest','RFE']].sum(axis=1); sel['Selected'] = (sel.Votes >= 2).astype(int)
+skb = SelectKBest(f_classif, k=7).fit(Xtr_raw, ytr)
+# Stabilitas: berapa kali tiap fitur terpilih pada 5 fold validasi silang (data latih fold saja)
+stab = np.zeros(len(FEATURES), int)
+for a_, b_ in cv_iter(Xtr_raw, ytr, gtr):
+    stab += VotingSelector(rfe_estimators=50 if QUICK else 100, random_state=SEED).fit(Xtr_raw[a_], ytr[a_]).support_.astype(int)
+sel['Terpilih_di_5_fold_CV'] = stab
 print(sel.to_string())
 FEAT_SEL = [f for f in FEATURES if sel.loc[f,'Selected']==1]; FEAT_DROP = [f for f in FEATURES if f not in FEAT_SEL]
 idx_sel = [FEATURES.index(f) for f in FEAT_SEL]
@@ -156,14 +169,17 @@ S['feature_votes'] = sel.to_dict('index')
 S['feature_variance_train'] = pd.Series(Xtr_raw.var(axis=0), index=FEATURES).round(5).to_dict()   # relevan untuk VarianceThreshold
 S.update(features_selected=FEAT_SEL, features_dropped=FEAT_DROP, anova_F=anova.F.round(2).to_dict(),
          anova_all_significant=bool(anova['p<0.05'].all()))
-Xtr, Xte = Xtr_raw[:, idx_sel], Xte_raw[:, idx_sel]
+Xtr, Xte = Xtr_raw, Xte_raw   # v1.3: seleksi fitur dilakukan oleh Pipeline
+S['feature_selection_stability_cv5'] = dict(zip(FEATURES, stab.tolist()))
 
 # ═══ CELL 7 │ MODEL, BASELINE, DUMMY, ABLASI FITUR ══════════════════════
-def make_pipe(name):
+def make_pipe(name, select=True):
     clf = {'SVM': SVC(kernel='rbf', probability=True, random_state=SEED),
            'RF':  RandomForestClassifier(random_state=SEED, n_jobs=-1),
            'KNN': KNeighborsClassifier()}[name]
-    return Pipeline([('scaler', StandardScaler()), ('clf', clf)])   # scaler di-fit per-fold, tanpa leakage
+    steps = ([('sel', VotingSelector(rfe_estimators=50 if QUICK else 100, random_state=SEED))] if select else []) + \
+            [('scaler', StandardScaler()), ('clf', clf)]
+    return Pipeline(steps, memory=MEM)   # seleksi fitur + scaler di-fit per fold, tanpa leakage
 NAMES = ['SVM','RF','KNN']
 
 def metrics(est, X, yy):
@@ -184,15 +200,19 @@ for n in NAMES:
 tab_base = pd.DataFrame(res_base).T.round(4); print(tab_base.to_string()); tab_base.to_csv('output/tables/tabel_baseline.csv')
 
 # Ablasi: apakah membuang fitur membantu? (CV pada data latih, RF default)
-def cv_f1(model_name, X, reps=1):
+def cv_f1(model_name, X, select, reps=1):
     sc = []
     for r in range(reps):
         for a, b in cv_iter(X, ytr, gtr, SEED+r):
-            e = make_pipe(model_name).fit(X[a], ytr[a]); sc.append(f1_score(ytr[b], e.predict(X[b]), average='macro'))
+            e = make_pipe(model_name, select).fit(X[a], ytr[a]); sc.append(f1_score(ytr[b], e.predict(X[b]), average='macro'))
     return np.array(sc)
-abl = {'9 fitur':cv_f1('RF', Xtr_raw), f'{len(FEAT_SEL)} fitur terpilih':cv_f1('RF', Xtr)}
+abl = {'9 fitur':cv_f1('RF', Xtr_raw, False, 3), 'seleksi fitur di dalam pipeline':cv_f1('RF', Xtr_raw, True, 3)}
 for k, v in abl.items(): print(f'Ablasi RF {k}: F1-macro CV = {v.mean():.4f} ± {v.std():.4f}')
 S['ablation_cv_f1macro'] = {k: [round(v.mean(),4), round(v.std(),4)] for k, v in abl.items()}
+dif = abl['seleksi fitur di dalam pipeline'] - abl['9 fitur']; tcrit = stats.t.ppf(.975, len(dif)-1)
+S['ablation_paired_diff'] = {'mean': round(dif.mean(),4), 'ci95': [round(dif.mean()-tcrit*dif.std(ddof=1)/np.sqrt(len(dif)),4),
+                             round(dif.mean()+tcrit*dif.std(ddof=1)/np.sqrt(len(dif)),4)], 'n_fold': int(len(dif))}
+print('Selisih berpasangan (seleksi - 9 fitur):', S['ablation_paired_diff'])
 S['baseline_test'] = tab_base.to_dict('index')
 
 # ═══ CELL 8 │ TUNING (GridSearchCV, f1_macro, Pipeline) ══════════════════
@@ -205,6 +225,9 @@ GRID = {
          'clf__class_weight':cw},
  'KNN': {'clf__n_neighbors':[3,5,7,11,15,21] if not QUICK else [5,21], 'clf__weights':['uniform','distance'],
          'clf__metric':['euclidean','manhattan']}}
+from sklearn.model_selection import ParameterGrid
+S['grid_size'] = {n: len(ParameterGrid(GRID[n])) for n in NAMES}; S['grid_fits'] = {n: 5*S['grid_size'][n] for n in NAMES}
+print('Kombinasi grid:', S['grid_size'], '| fit:', S['grid_fits'])
 tuned, tuned_cv, best_params = {}, {}, {}
 for n in NAMES:
     t0 = time.time()
@@ -220,6 +243,8 @@ delta = pd.DataFrame({'F1w_awal':[res_base[n]['F1_weighted'] for n in NAMES], 'F
 delta['Δ_F1w'] = delta.F1w_akhir - delta.F1w_awal; delta['Δ_F1m'] = delta.F1m_akhir - delta.F1m_awal
 delta['Konfigurasi'] = [str({k.replace('clf__',''):v for k,v in best_params[n].items()}) for n in NAMES]
 print(delta.round(4).to_string()); delta.round(4).to_csv('output/tables/tabel_dampak_tuning.csv')
+S['features_selected_tuned'] = {n: [FEATURES[i] for i in np.where(tuned[n].named_steps['sel'].support_)[0]] for n in NAMES}
+print('Fitur pada model tuned:', S['features_selected_tuned'])
 S.update(tuned_test=tab_tuned.to_dict('index'), tuning_delta=delta.round(4).to_dict('index'),
          tuned_cv_f1macro={n: round(tuned_cv[n],4) for n in NAMES})
 
@@ -238,6 +263,24 @@ for n in NAMES:
     ci[n] = [round(float(np.percentile(bs,2.5)),4), round(float(np.percentile(bs,97.5)),4)]
     print(f'{n}: F1-macro uji = {res_tuned[n]["F1_macro"]:.4f}  95% CI {ci[n]}')
 S['cv_repeated_f1macro'] = {n:[round(rep[n].mean(),4), round(rep[n].std(),4)] for n in NAMES}; S['bootstrap_ci_f1macro'] = ci
+S['cv_repeated_scores'] = {n: [round(float(v),4) for v in rep[n]] for n in NAMES}   # 15 nilai per model (Gambar boxplot)
+# Bootstrap per ARTIS (cluster bootstrap): artis di data uji diambil ulang, seluruh lagunya ikut. Lebih tepat karena lagu satu artis berkorelasi.
+gte = groups[te]; art = np.unique(gte); art_idx = {a_: np.where(gte == a_)[0] for a_ in art}
+rng = np.random.RandomState(SEED); ci_g = {n: [] for n in NAMES}; dpairs = [('RF','SVM'),('RF','KNN'),('SVM','KNN')]
+d_ind = {p: [] for p in dpairs}; d_grp = {p: [] for p in dpairs}
+rng_i = np.random.RandomState(SEED + 1)
+for _ in range(N_BOOT):
+    ii = np.concatenate([art_idx[a_] for a_ in rng.choice(art, len(art), replace=True)])
+    f_ = {n: f1_score(yte[ii], tuned_pred[n][ii], average='macro') for n in NAMES}
+    for n in NAMES: ci_g[n].append(f_[n])
+    for p in dpairs: d_grp[p].append(f_[p[0]] - f_[p[1]])
+    jj = rng_i.randint(0, len(yte), len(yte))
+    for p in dpairs: d_ind[p].append(f1_score(yte[jj], tuned_pred[p[0]][jj], average='macro') - f1_score(yte[jj], tuned_pred[p[1]][jj], average='macro'))
+pct = lambda v: [round(float(np.percentile(v,2.5)),4), round(float(np.percentile(v,97.5)),4)]
+S['bootstrap_ci_f1macro_group'] = {n: pct(ci_g[n]) for n in NAMES}
+S['f1macro_diff'] = {f'{a_}-{b_}': {'diff': round(res_tuned[a_]['F1_macro']-res_tuned[b_]['F1_macro'],4), 'ci95_individual': pct(d_ind[(a_,b_)]),
+                     'ci95_group': pct(d_grp[(a_,b_)])} for a_, b_ in dpairs}
+print('CI bootstrap per artis:', S['bootstrap_ci_f1macro_group']); print('Selisih F1-macro:', S['f1macro_diff'])
 
 # ═══ CELL 10 │ LEARNING CURVE (MODEL TUNED) ══════════════════════════════
 from sklearn.base import clone
@@ -252,10 +295,10 @@ print('CATATAN: KNN weights=distance membuat skor latih ~1.0 (tiap titik latih =
 S['learning_curve'] = lc
 
 # ═══ CELL 11 │ FEATURE IMPORTANCE (MDI + PERMUTATION, RF TUNED) ══════════
-rf = tuned['RF'].named_steps['clf']
-mdi = pd.Series(rf.feature_importances_, index=FEAT_SEL).sort_values(ascending=False)
+rf = tuned['RF'].named_steps['clf']; FEAT_RF = S['features_selected_tuned']['RF']
+mdi = pd.Series(rf.feature_importances_, index=FEAT_RF).sort_values(ascending=False)
 pi = permutation_importance(tuned['RF'], Xte, yte, n_repeats=PERM_REPEATS, random_state=SEED, scoring='f1_macro', n_jobs=-1)
-perm = pd.Series(pi.importances_mean, index=FEAT_SEL).sort_values(ascending=False)
+perm = pd.Series(pi.importances_mean, index=FEATURES).loc[FEAT_RF].sort_values(ascending=False)
 imp = pd.DataFrame({'MDI':mdi, 'Permutation':perm}).sort_values('MDI', ascending=False); print(imp.round(4).to_string())
 imp.round(4).to_csv('output/tables/tabel_importance.csv'); S['importance'] = imp.round(4).to_dict('index')
 
@@ -269,16 +312,24 @@ for a, b in pairs:
     n01, n10, chi2, p, pe = mcnemar(tuned_pred[a], tuned_pred[b])
     mc.append({'Pasangan':f'{a} vs {b}','A_benar_B_salah':n01,'B_benar_A_salah':n10,'chi2':round(chi2,2),'p':p,'p_exact':pe,
                f'signifikan (α={alpha:.4f})': p < alpha}); 
-mc = pd.DataFrame(mc); print(mc.to_string()); mc.to_csv('output/tables/tabel_mcnemar.csv', index=False); S['mcnemar'] = mc.to_dict('records')
+mc = pd.DataFrame(mc)
+mc['odds_ratio_n01_n10'] = (mc.A_benar_B_salah / mc.B_benar_A_salah).round(3)
+mc['selisih_akurasi'] = ((mc.A_benar_B_salah - mc.B_benar_A_salah) / len(yte)).round(4)
+print(mc.to_string()); mc.to_csv('output/tables/tabel_mcnemar.csv', index=False); S['mcnemar'] = mc.to_dict('records')
 
 # ═══ CELL 13 │ CONFUSION MATRIX, REKOGNISI PER GENRE, JARAK ANTAR GENRE ══
 best = max(NAMES, key=lambda n: res_tuned[n]['ROC_AUC_macro_OvR']); S['best_by_auc'] = best
 rep_df = pd.DataFrame(classification_report(yte, tuned_pred[best], target_names=CLASSES, output_dict=True)).T.round(3)
 print(f'Per-genre ({best} tuned):'); print(rep_df.to_string()); rep_df.to_csv('output/tables/tabel_per_genre.csv')
 S['per_genre'] = rep_df.iloc[:len(CLASSES)].to_dict('index')
+S['per_genre_4dp'] = pd.DataFrame(classification_report(yte, tuned_pred[best], target_names=CLASSES, output_dict=True)).T.iloc[:len(CLASSES)].round(4).to_dict('index')
 cmx = confusion_matrix(yte, tuned_pred[best]); np.fill_diagonal(cmx, 0)
 conf = sorted([(CLASSES[i], CLASSES[j], int(cmx[i,j])) for i in range(len(CLASSES)) for j in range(len(CLASSES)) if cmx[i,j]], key=lambda t:-t[2])[:8]
 print('Kesalahan terbesar (benar → prediksi, jumlah):', conf); S['top_confusions'] = conf
+cm_full = confusion_matrix(yte, tuned_pred[best])
+S['predicted_count_per_genre'] = {CLASSES[j]: int(cm_full[:, j].sum()) for j in range(len(CLASSES))}
+S['correct_count_per_genre'] = {CLASSES[j]: int(cm_full[j, j]) for j in range(len(CLASSES))}
+print('Jumlah prediksi per genre:', S['predicted_count_per_genre'])
 mu = df_sel.groupby('track_genre')[FEATURES].mean(); z = (mu - mu.mean())/mu.std()
 dd = pd.DataFrame(np.linalg.norm(z.values[:,None]-z.values[None],axis=2), index=mu.index, columns=mu.index).round(3)
 if 'acoustic' in dd.index and 'bluegrass' in dd.index: print('Jarak z-score acoustic-bluegrass:', dd.loc['acoustic','bluegrass'])
@@ -294,6 +345,7 @@ def clean(o):
     return o
 json.dump(clean(S), open('output/tables/paper_numbers.json','w'), indent=1, ensure_ascii=False)
 print('Tersimpan: output/tables/paper_numbers.json  (gunakan file ini untuk mengisi angka artikel)')
+shutil.rmtree(CACHE_DIR, ignore_errors=True)
 
 # ═══ CELL 15 │ FIGUR UNTUK TEMPLATE RABIT (1 file per gambar) ═══════════
 import matplotlib as mpl

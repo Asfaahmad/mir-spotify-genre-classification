@@ -1,0 +1,127 @@
+sklearn OK | QUICK = False | GROUP_SPLIT = True
+Sumber: data/spotify_dataset.csv | 114,000 baris x 21 kolom | 114 genre
+Rekaman per genre (min/maks): 1000 / 1000
+Missing audio features: 0
+Duplikat track_id pada dataset MENTAH: 24,259 (21.28%)
+CATATAN: semua genre berjumlah sama, sehingga 10 genre = 10 genre pertama secara alfabet (bukan "terbanyak").
+Genre terpilih: ['acoustic', 'afrobeat', 'alt-rock', 'alternative', 'ambient', 'anime', 'black-metal', 'bluegrass', 'blues', 'brazil']
+Rekaman terpilih: 10,000 | track_id muncul di >1 genre terpilih: 683
+Duplikat track_id dihapus : 732
+Duplikat artis+judul dihapus: 876
+Sampel akhir: 8,392
+track_genre
+black-metal    991
+bluegrass      978
+afrobeat       953
+anime          942
+acoustic       941
+ambient        937
+brazil         928
+alt-rock       798
+blues          686
+alternative    238
+Rasio imbalance: 991/238 = 4.16:1
+                       Q1        Q3      IQR  N Outlier  Pct %
+Feature                                                       
+danceability       0.4000    0.6410   0.2410          3   0.04
+energy             0.3990    0.8370   0.4380          0   0.00
+loudness         -10.8320   -5.6190   5.2130        582   6.94
+speechiness        0.0331    0.0686   0.0355        934  11.13
+acousticness       0.0208    0.6900   0.6692          0   0.00
+instrumentalness   0.0000    0.4022   0.4022          0   0.00
+liveness           0.0978    0.2500   0.1522        624   7.44
+valence            0.2120    0.6780   0.4660          0   0.00
+tempo             98.3125  140.0542  41.7417         32   0.38
+Baris dengan outlier >=1 fitur: 2,040 (24.31%)
+Korelasi |r|>0.5: {'danceability vs valence': np.float64(0.586), 'energy vs loudness': np.float64(0.784), 'energy vs acousticness': np.float64(-0.79), 'loudness vs acousticness': np.float64(-0.654)}
+Variansi 2 komponen PCA (%): 51.94
+Train 6,713 (80.0%) | Test 1,679 (20.0%)
+Artis yang ada di train DAN test: 0
+Artis unik total/latih/uji: 3078 2461 617
+                  VarianceThreshold  SelectKBest  RFE  Votes  Selected  Terpilih_di_5_fold_CV
+danceability                      1            1    1      3         1                      5
+energy                            1            1    1      3         1                      5
+loudness                          1            1    1      3         1                      5
+speechiness                       1            1    1      3         1                      5
+acousticness                      1            1    1      3         1                      5
+instrumentalness                  1            1    1      3         1                      5
+liveness                          1            0    0      1         0                      0
+valence                           1            1    1      3         1                      5
+tempo                             1            0    0      1         0                      0
+Terpilih: ['danceability', 'energy', 'loudness', 'speechiness', 'acousticness', 'instrumentalness', 'valence'] | Dibuang: ['liveness', 'tempo']
+                           F    p  p<0.05
+loudness          564.997255  0.0    True
+energy            553.672697  0.0    True
+acousticness      500.306319  0.0    True
+valence           488.660043  0.0    True
+danceability      461.129018  0.0    True
+instrumentalness  457.425574  0.0    True
+speechiness        85.640545  0.0    True
+liveness           51.539919  0.0    True
+tempo              23.493180  0.0    True
+       Accuracy  Precision_macro  Recall_macro  F1_macro  F1_weighted     MCC  ROC_AUC_macro_OvR
+Dummy    0.1138           0.1082        0.1080    0.1080       0.1136  0.0076             0.5044
+SVM      0.5009           0.4175        0.4471    0.4263       0.4764  0.4403             0.8491
+RF       0.4937           0.4337        0.4431    0.4292       0.4749  0.4319             0.8389
+KNN      0.4348           0.3725        0.3896    0.3770       0.4185  0.3665             0.7591
+Ablasi RF 9 fitur: F1-macro CV = 0.4490 ± 0.0240
+Ablasi RF seleksi fitur di dalam pipeline: F1-macro CV = 0.4384 ± 0.0211
+Selisih berpasangan (seleksi - 9 fitur): {'mean': np.float64(-0.0105), 'ci95': [np.float64(-0.0157), np.float64(-0.0054)], 'n_fold': 15}
+Kombinasi grid: {'SVM': 16, 'RF': 72, 'KNN': 24} | fit: {'SVM': 80, 'RF': 360, 'KNN': 120}
+SVM: CV F1-macro = 0.4416 | {'clf__C': 10, 'clf__class_weight': 'balanced', 'clf__gamma': 'scale'} | 63s
+RF: CV F1-macro = 0.4589 | {'clf__class_weight': 'balanced', 'clf__max_depth': 10, 'clf__max_features': 'sqrt', 'clf__min_samples_split': 5, 'clf__n_estimators': 100} | 78s
+KNN: CV F1-macro = 0.4142 | {'clf__metric': 'manhattan', 'clf__n_neighbors': 15, 'clf__weights': 'uniform'} | 1s
+     Accuracy  Precision_macro  Recall_macro  F1_macro  F1_weighted     MCC  ROC_AUC_macro_OvR
+SVM    0.4723           0.4451        0.4455    0.4332       0.4707  0.4150             0.8478
+RF     0.4955           0.4496        0.4532    0.4461       0.4883  0.4367             0.8567
+KNN    0.4687           0.4008        0.4195    0.4046       0.4496  0.4042             0.8055
+     F1w_awal  F1w_akhir  F1m_awal  F1m_akhir   Δ_F1w   Δ_F1m                                                                                                         Konfigurasi
+SVM    0.4764     0.4707    0.4263     0.4332 -0.0057  0.0069                                                             {'C': 10, 'class_weight': 'balanced', 'gamma': 'scale'}
+RF     0.4749     0.4883    0.4292     0.4461  0.0134  0.0169  {'class_weight': 'balanced', 'max_depth': 10, 'max_features': 'sqrt', 'min_samples_split': 5, 'n_estimators': 100}
+KNN    0.4185     0.4496    0.3770     0.4046  0.0311  0.0277                                                    {'metric': 'manhattan', 'n_neighbors': 15, 'weights': 'uniform'}
+Fitur pada model tuned: {'SVM': ['danceability', 'energy', 'loudness', 'speechiness', 'acousticness', 'instrumentalness', 'valence'], 'RF': ['danceability', 'energy', 'loudness', 'speechiness', 'acousticness', 'instrumentalness', 'valence'], 'KNN': ['danceability', 'energy', 'loudness', 'speechiness', 'acousticness', 'instrumentalness', 'valence']}
+SVM: F1-macro CV berulang = 0.4419 ± 0.0227 (n=15)
+RF: F1-macro CV berulang = 0.4559 ± 0.0243 (n=15)
+KNN: F1-macro CV berulang = 0.4097 ± 0.0201 (n=15)
+SVM: F1-macro uji = 0.4332  95% CI [0.4114, 0.4535]
+RF: F1-macro uji = 0.4461  95% CI [0.4255, 0.4669]
+KNN: F1-macro uji = 0.4046  95% CI [0.3846, 0.4264]
+CI bootstrap per artis: {'SVM': [0.3932, 0.4654], 'RF': [0.4083, 0.4771], 'KNN': [0.3669, 0.4387]}
+Selisih F1-macro: {'RF-SVM': {'diff': 0.0129, 'ci95_individual': [-0.0052, 0.0294], 'ci95_group': [-0.007, 0.0328]}, 'RF-KNN': {'diff': 0.0415, 'ci95_individual': [0.0222, 0.0605], 'ci95_group': [0.0208, 0.0604]}, 'SVM-KNN': {'diff': 0.0286, 'ci95_individual': [0.0094, 0.0481], 'ci95_group': [0.0077, 0.0481]}}
+SVM: latih=0.5251 validasi=0.4413 gap=0.0838
+RF: latih=0.7252 validasi=0.4588 gap=0.2664
+KNN: latih=0.4950 validasi=0.4142 gap=0.0807
+CATATAN: KNN weights=distance membuat skor latih ~1.0 (tiap titik latih = tetangga dirinya sendiri) — gap KNN bukan murni overfitting.
+                     MDI  Permutation
+acousticness      0.2066       0.0695
+instrumentalness  0.1599       0.0930
+valence           0.1446       0.0772
+loudness          0.1355       0.0073
+energy            0.1270       0.0441
+danceability      0.1248       0.0354
+speechiness       0.1015       0.0289
+     Pasangan  A_benar_B_salah  B_benar_A_salah  chi2         p   p_exact  signifikan (α=0.0167)  odds_ratio_n01_n10  selisih_akurasi
+0   SVM vs RF               88              127  6.72  0.009554  0.009394                   True               0.693          -0.0232
+1  SVM vs KNN              115              109  0.11  0.738322  0.738406                  False               1.055           0.0036
+2   RF vs KNN              154              109  7.36  0.006665  0.006554                   True               1.413           0.0268
+Per-genre (RF tuned):
+              precision  recall  f1-score   support
+acoustic          0.503   0.479     0.490   188.000
+afrobeat          0.506   0.479     0.492   190.000
+alt-rock          0.333   0.369     0.350   160.000
+alternative       0.057   0.104     0.074    48.000
+ambient           0.591   0.711     0.646   187.000
+anime             0.345   0.266     0.300   188.000
+black-metal       0.781   0.848     0.814   198.000
+bluegrass         0.581   0.673     0.624   196.000
+blues             0.338   0.167     0.223   138.000
+brazil            0.460   0.435     0.448   186.000
+accuracy          0.496   0.496     0.496     0.496
+macro avg         0.450   0.453     0.446  1679.000
+weighted avg      0.490   0.496     0.488  1679.000
+Kesalahan terbesar (benar → prediksi, jumlah): [('anime', 'ambient', 62), ('blues', 'bluegrass', 31), ('ambient', 'acoustic', 29), ('alt-rock', 'anime', 27), ('bluegrass', 'acoustic', 27), ('acoustic', 'brazil', 24), ('afrobeat', 'alternative', 23), ('acoustic', 'bluegrass', 21)]
+Jumlah prediksi per genre: {'acoustic': 179, 'afrobeat': 180, 'alt-rock': 177, 'alternative': 87, 'ambient': 225, 'anime': 145, 'black-metal': 215, 'bluegrass': 227, 'blues': 68, 'brazil': 176}
+Jarak z-score acoustic-bluegrass: 2.671
+Tersimpan: output/tables/paper_numbers.json  (gunakan file ini untuk mengisi angka artikel)
+Selesai. File di output/figures_rabit -> ['Gambar_A_distribusi_genre.pdf', 'Gambar_A_distribusi_genre.png', 'Gambar_B_korelasi.pdf', 'Gambar_B_korelasi.png', 'Gambar_C_boxplot_acousticness.pdf', 'Gambar_C_boxplot_acousticness.png'] ...
+Tersimpan: output/tables_rabit/Tabel_RABIT.docx

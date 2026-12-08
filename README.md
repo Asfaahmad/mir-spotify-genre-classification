@@ -12,13 +12,29 @@ artist-leakage experiment.
 | Berkas | Fungsi |
 |---|---|
 | `music_genre_classification.ipynb` | Notebook utama: dari memuat data sampai uji McNemar, serta pembuatan gambar dan tabel artikel |
-| `music_genre_classification.py` | Kode yang sama dengan notebook dalam bentuk skrip (cara paling mudah menjalankan run penuh) |
+| `music_genre_classification.py` | Skrip utama (v1.3: seleksi fitur di dalam Pipeline; cara paling mudah menjalankan run penuh) |
+| `voting_selector.py` | (v1.3) Transformer seleksi fitur majority voting (VarianceThreshold + SelectKBest ANOVA + RFE) untuk dipakai di dalam Pipeline |
+| `robustness_experiment.py` | Uji ketahanan pada lima pembagian data (Tabel 9 artikel revisi) |
 | `leakage_experiment.py` | Eksperimen kebocoran antar-artis (pembagian per artis vs acak, beberapa seed, hyperparameter default) |
 | `replication_singhal.py` | (v1.1) Replikasi pada dataset Singhal dkk. dengan model default (Tabel 7 artikel); dataset: [Kaggle](https://www.kaggle.com/vicsuperman/prediction-of-music-genre), CSV tidak disertakan |
 | `compare_results.py` | Membandingkan dua berkas `paper_numbers.json` untuk menguji reproduksi |
 | `requirements.txt` | Daftar pustaka dan versi |
 | `data/README.md` | Cara mengunduh dataset (berkas CSV **tidak** disertakan) |
 | `output/` | Hasil run penuh (`QUICK=False`): tabel CSV, `paper_numbers.json`, gambar, `Tabel_RABIT.docx` |
+
+## Perubahan v1.3 (revisi berdasarkan reviewer)
+
+- Seleksi fitur *majority voting* dipindah ke **dalam Pipeline** (`voting_selector.py`), sehingga di-fit ulang pada setiap fold
+  GridSearchCV, validasi silang berulang, *learning curve*, dan uji ketahanan. Pada v1.2 seleksi fitur dijalankan sekali pada seluruh
+  data latih sebelum GridSearchCV.
+- Hasil: ketujuh fitur yang sama terpilih di kelima fold, sehingga seluruh angka v1.2 tidak berubah (run macOS, lihat
+  `output/run_v13_macos.log`). Hanya ablasi yang berubah karena kini memakai validasi silang berulang 3 × 5 dan selisih berpasangan.
+- Tambahan pada `paper_numbers.json`: jumlah artis unik, stabilitas seleksi fitur per fold, *bootstrap* per artis (*cluster bootstrap*),
+  selisih F1-Macro antar model beserta interval, ukuran efek McNemar, jumlah kombinasi grid, jumlah prediksi per genre, dan skor per fold
+  validasi silang berulang.
+- `output/robustness/` berasal dari run v1.2 di macOS. Run v1.3 (Linux) memberi SVM dan KNN identik pada kelima fold dan fitur terpilih
+  yang sama; Random Forest hanya berbeda karena platform.
+- Notebook `music_genre_classification.ipynb` masih versi v1.2; gunakan skrip `.py` untuk versi v1.3.
 
 ## Menjalankan
 
