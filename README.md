@@ -11,7 +11,7 @@ artist-leakage experiment.
 
 | Berkas | Fungsi |
 |---|---|
-| `music_genre_classification.ipynb` | Notebook utama: dari memuat data sampai uji McNemar, serta pembuatan gambar dan tabel artikel |
+| `music_genre_classification.ipynb` | Notebook utama (v1.3, isi sama dengan skrip `.py`): dari memuat data sampai uji McNemar, serta pembuatan gambar dan tabel artikel |
 | `music_genre_classification.py` | Skrip utama (v1.3: seleksi fitur di dalam Pipeline; cara paling mudah menjalankan run penuh) |
 | `voting_selector.py` | (v1.3) Transformer seleksi fitur majority voting (VarianceThreshold + SelectKBest ANOVA + RFE) untuk dipakai di dalam Pipeline |
 | `robustness_experiment.py` | Uji ketahanan pada lima pembagian data (Tabel 9 artikel revisi) |
@@ -20,7 +20,8 @@ artist-leakage experiment.
 | `compare_results.py` | Membandingkan dua berkas `paper_numbers.json` untuk menguji reproduksi |
 | `requirements.txt` | Daftar pustaka dan versi |
 | `data/README.md` | Cara mengunduh dataset (berkas CSV **tidak** disertakan) |
-| `output/` | Hasil run penuh (`QUICK=False`): tabel CSV, `paper_numbers.json`, gambar, `Tabel_RABIT.docx` |
+| `output/` | Hasil run penuh (`QUICK=False`) di macOS, yaitu angka artikel: tabel CSV, `paper_numbers.json`, gambar, `Tabel_RABIT.docx` |
+| `output_linux/` | (v1.3) Hasil run penuh yang sama di Linux x86_64: tabel CSV, `paper_numbers.json`, uji ketahanan, dan log run. Acuan bagi yang menjalankan di Linux atau Google Colab |
 
 ## Perubahan v1.3 (revisi berdasarkan reviewer)
 
@@ -32,9 +33,33 @@ artist-leakage experiment.
 - Tambahan pada `paper_numbers.json`: jumlah artis unik, stabilitas seleksi fitur per fold, *bootstrap* per artis (*cluster bootstrap*),
   selisih F1-Macro antar model beserta interval, ukuran efek McNemar, jumlah kombinasi grid, jumlah prediksi per genre, dan skor per fold
   validasi silang berulang.
-- `output/robustness/` berasal dari run v1.2 di macOS. Run v1.3 (Linux) memberi SVM dan KNN identik pada kelima fold dan fitur terpilih
-  yang sama; Random Forest hanya berbeda karena platform.
-- Notebook `music_genre_classification.ipynb` masih versi v1.2; gunakan skrip `.py` untuk versi v1.3.
+- `output/robustness/` berasal dari run v1.2 di macOS. Run v1.3 di Linux (`output_linux/robustness/`) memberi SVM dan KNN identik pada
+  kelima fold dan fitur terpilih yang sama; Random Forest hanya berbeda karena platform.
+- Notebook `music_genre_classification.ipynb` sudah diperbarui ke v1.3 dan isinya sama dengan skrip `.py`.
+
+## Hasil acuan macOS dan Linux
+
+Angka artikel dihasilkan di Apple M2 (macOS). Pada Linux x86_64 (termasuk Google Colab), seluruh tahap data (jumlah sampel, pembagian,
+artis, fitur terpilih) serta hasil SVM dan KNN sama persis. Nilai yang melibatkan Random Forest sedikit berbeda karena perbedaan
+perhitungan numerik antar platform. Urutan model dan kesimpulan tidak berubah.
+
+| Angka | macOS (`output/`, artikel) | Linux (`output_linux/`) |
+|---|---|---|
+| F1-Macro RF tuned | 0,4461 | 0,4519 |
+| Akurasi RF tuned | 0,4955 | 0,5009 |
+| ROC-AUC RF tuned | 0,8567 | 0,8576 |
+| McNemar SVM vs RF, p | 0,0096 | 0,0011 |
+| McNemar RF vs KNN, p | 0,0067 | 0,0009 |
+| Uji ketahanan, F1-Macro RF tuned (rata-rata ± SD) | 0,4613 ± 0,0309 | 0,4621 ± 0,0296 |
+| F1-Macro SVM / KNN tuned | 0,4332 / 0,4046 | 0,4332 / 0,4046 |
+
+Untuk menguji reproduksi, bandingkan hasil run Anda dengan acuan yang sesuai platform:
+
+```bash
+python compare_results.py output/tables/paper_numbers.json output_linux/tables/paper_numbers.json --tol 1e-4   # Linux / Colab
+```
+
+Di macOS, simpan dulu salinan `output/tables/paper_numbers.json` dari repositori sebelum menjalankan ulang, karena run baru menimpanya.
 
 ## Menjalankan
 
